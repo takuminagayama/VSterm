@@ -4,14 +4,36 @@
   "description": "A serial terminal for VS Code.",
   "version": "0.0.1",
   "private": true,
-  "engines": { "vscode": "^1.95.0" },
-  "categories": ["Other"],
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
   "main": "./out/extension.js",
   "activationEvents": [],
   "contributes": {
     "commands": [
-      { "command": "vsterm.hello", "title": "VSterm: デバッグ環境を確認" }
-    ]
+      {
+        "command": "vsterm.connect",
+        "title": "VSterm: シリアルポートに接続"
+      },
+      {
+        "command": "vsterm.disconnect",
+        "title": "VSterm: 切断"
+      }
+    ],
+    "configuration": {
+      "title": "VSterm",
+      "properties": {
+        "vsterm.baudRate": { "type": "integer", "default": 115200, "minimum": 1, "description": "デフォルトのボーレート" },
+        "vsterm.dataBits": { "type": "integer", "enum": [5, 6, 7, 8], "default": 8 },
+        "vsterm.stopBits": { "type": "integer", "enum": [1, 2], "default": 1 },
+        "vsterm.parity": { "type": "string", "enum": ["none", "even", "odd", "mark", "space"], "default": "none" },
+        "vsterm.flowControl": { "type": "string", "enum": ["none", "rtscts", "xonxoff"], "default": "none" },
+        "vsterm.newline": { "type": "string", "enum": ["cr", "lf", "crlf"], "default": "cr", "description": "Enter キーで送信する改行" }
+      }
+    }
   },
   "scripts": {
     "compile": "tsc -p ./",
@@ -22,5 +44,8 @@
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.95.0",
     "typescript": "~5.8.3"
+  },
+  "dependencies": {
+    "serialport": "^13.0.0"
   }
 }
