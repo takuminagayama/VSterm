@@ -1,0 +1,26 @@
+{
+  "name": "vsterm",
+  "displayName": "VSterm",
+  "description": "A serial terminal for VS Code.",
+  "version": "0.0.1",
+  "private": true,
+  "engines": { "vscode": "^1.95.0" },
+  "categories": ["Other"],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "vsterm.hello", "title": "VSterm: デバッグ環境を確認" }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "check": "tsc --noEmit -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.95.0",
+    "typescript": "~5.8.3"
+  }
+}
