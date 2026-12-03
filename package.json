@@ -1,8 +1,9 @@
 {
   "name": "vsterm",
   "displayName": "VSterm",
+  "publisher": "vsterm-local",
   "description": "A serial terminal for VS Code.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "engines": {
     "vscode": "^1.95.0"
@@ -13,6 +14,24 @@
   "main": "./out/extension.js",
   "activationEvents": [],
   "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "vsterm-panel",
+          "title": "VSterm",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "vsterm-panel": [
+        {
+          "type": "webview",
+          "id": "vsterm.terminal",
+          "name": "VSterm"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "vsterm.connect",
@@ -26,26 +45,79 @@
     "configuration": {
       "title": "VSterm",
       "properties": {
-        "vsterm.baudRate": { "type": "integer", "default": 115200, "minimum": 1, "description": "デフォルトのボーレート" },
-        "vsterm.dataBits": { "type": "integer", "enum": [5, 6, 7, 8], "default": 8 },
-        "vsterm.stopBits": { "type": "integer", "enum": [1, 2], "default": 1 },
-        "vsterm.parity": { "type": "string", "enum": ["none", "even", "odd", "mark", "space"], "default": "none" },
-        "vsterm.flowControl": { "type": "string", "enum": ["none", "rtscts", "xonxoff"], "default": "none" },
-        "vsterm.newline": { "type": "string", "enum": ["cr", "lf", "crlf"], "default": "cr", "description": "Enter キーで送信する改行" }
+        "vsterm.baudRate": {
+          "type": "integer",
+          "default": 115200,
+          "minimum": 1,
+          "description": "デフォルトのボーレート"
+        },
+        "vsterm.dataBits": {
+          "type": "integer",
+          "enum": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "default": 8
+        },
+        "vsterm.stopBits": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "default": 1
+        },
+        "vsterm.parity": {
+          "type": "string",
+          "enum": [
+            "none",
+            "even",
+            "odd",
+            "mark",
+            "space"
+          ],
+          "default": "none"
+        },
+        "vsterm.flowControl": {
+          "type": "string",
+          "enum": [
+            "none",
+            "rtscts",
+            "xonxoff"
+          ],
+          "default": "none"
+        },
+        "vsterm.newline": {
+          "type": "string",
+          "enum": [
+            "cr",
+            "lf",
+            "crlf"
+          ],
+          "default": "cr",
+          "description": "Enter キーで送信する改行"
+        }
       }
     }
   },
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "check": "tsc --noEmit -p ./"
+    "check": "tsc --noEmit -p ./",
+    "vscode:prepublish": "npm run compile",
+    "package:win": "vsce package --target win32-x64 --allow-missing-repository"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^4.1.1",
     "typescript": "~5.8.3"
   },
   "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "serialport": "^13.0.0"
   }
 }

@@ -1,19 +1,21 @@
 import * as vscode from 'vscode';
-import { SerialSession, SerialOptions } from './serialSession';
+import { SerialOptions, SerialSession } from './serialSession';
+import { TerminalView } from './terminalView';
 
 export function activate(context: vscode.ExtensionContext): void {
   const session = new SerialSession();
-  const output = new vscode.EventEmitter<string>();
-  let terminal: vscode.Terminal | undefined;
-  let connectedPath = '';
+  const view = new TerminalView(context.extensionUri, session);
   let connecting = false;
+  let connectedPath = '';
   const showError = (error: unknown) => {
     void vscode.window.showErrorMessage(`VSterm: ${error instanceof Error ? error.message : String(error)}`);
   };
-  session.on('data', (text: string) => output.fire(text));
+
+  session.on('data', (text: string) => view.write(text));
   session.on('serialError', showError);
   session.on('disconnect', (error?: Error) => {
-    output.fire(`\r\n[VSterm: ${connectedPath} を切断しました${error ? `: ${error.message}` : ''}]\r\n`);
+    view.setStatus(error ? `切断: ${error.message}` : '未接続');
+    view.write(`\r\n[VSterm: ${connectedPath} を切断しました${error ? `: ${error.message}` : ''}]\r\n`);
     connectedPath = '';
   });
 
@@ -32,7 +34,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const config = vscode.workspace.getConfiguration('vsterm');
       const baudInput = await vscode.window.showInputBox({
         title: 'VSterm: ボーレート', value: String(config.get<number>('baudRate', 115200)),
-        validateInput: value => /^\d+$/.test(value) && Number(value) > 0 ? null : '正の整数を入力してください。',
+        validateInput: value => /^\d+$/.test(value) && Number(value) > 0 && Number.isSafeInteger(Number(value)) ? null : '正の整数を入力してください。',
       });
       if (!baudInput) { return; }
       const flow = config.get<string>('flowControl', 'none');
@@ -43,30 +45,19 @@ export function activate(context: vscode.ExtensionContext): void {
         parity: config.get<SerialOptions['parity']>('parity', 'none'),
         rtscts: flow === 'rtscts', xon: flow === 'xonxoff', xoff: flow === 'xonxoff',
       };
-      if (!terminal) {
-        const pty: vscode.Pseudoterminal = {
-          onDidWrite: output.event,
-          open: () => {},
-          close: () => {
-            terminal = undefined;
-            if (session.isConnected) { void session.disconnect().catch(showError); }
-          },
-          handleInput: data => {
-            const newline = config.get<string>('newline', 'cr');
-            const lineEnding = newline === 'crlf' ? '\r\n' : newline === 'lf' ? '\n' : '\r';
-            void session.write(data.replace(/\r(?!\n)/g, lineEnding)).catch(showError);
-          },
-        };
-        terminal = vscode.window.createTerminal({ name: 'VSterm', pty });
-      }
-      terminal.show();
+      await vscode.commands.executeCommand('vsterm.terminal.focus');
       connectedPath = options.path;
+      view.setStatus('接続中…');
       await session.connect(options);
-      if (!terminal) { await session.disconnect(); return; }
-      output.fire(`\r\n[VSterm: ${options.path} に ${options.baudRate} bps で接続しました]\r\n`);
-    } catch (error) { connectedPath = ''; showError(error); }
+      view.setStatus(`${options.path} · ${options.baudRate} bps`);
+      view.write(`\r\n[VSterm: ${options.path} に ${options.baudRate} bps で接続しました]\r\n`);
+    } catch (error) { connectedPath = ''; view.setStatus('未接続'); showError(error); }
     finally { connecting = false; }
   });
   const disconnect = vscode.commands.registerCommand('vsterm.disconnect', () => session.disconnect().catch(showError));
-  context.subscriptions.push(connect, disconnect, { dispose: () => { terminal?.dispose(); if (session.isConnected) { void session.disconnect().catch(() => {}); } } }, output);
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider('vsterm.terminal', view, { webviewOptions: { retainContextWhenHidden: true } }),
+    connect, disconnect,
+    { dispose: () => { if (session.isConnected) { void session.disconnect().catch(() => {}); } } },
+  );
 }

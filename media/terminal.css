@@ -1,0 +1,7 @@
+html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
+body { display: flex; flex-direction: column; color: var(--vscode-foreground); }
+.toolbar { display: flex; align-items: center; gap: 8px; padding: 5px 8px; flex: none; }
+button { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 0; padding: 4px 10px; cursor: pointer; }
+button:hover { background: var(--vscode-button-hoverBackground); }
+#status { color: var(--vscode-descriptionForeground); }
+#terminal { flex: 1; min-height: 0; padding: 2px 8px; box-sizing: border-box; background: #1e1e1e; }

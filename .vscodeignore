@@ -1,0 +1,8 @@
+.vscode/**
+.vscode-test/**
+src/**
+scripts/**
+TODO.md
+tsconfig.json
+VSterm.code-workspace
+**/*.map
