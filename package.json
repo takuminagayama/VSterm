@@ -3,10 +3,10 @@
   "displayName": "VSterm",
   "publisher": "vsterm-local",
   "description": "A serial terminal for VS Code.",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
   "engines": {
-    "vscode": "^1.95.0"
+    "vscode": "^1.102.0"
   },
   "categories": [
     "Other"
@@ -14,6 +14,12 @@
   "main": "./out/extension.js",
   "activationEvents": [],
   "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "vsterm.mcp",
+        "label": "VSterm MCP"
+      }
+    ],
     "viewsContainers": {
       "panel": [
         {
@@ -106,6 +112,7 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "check": "tsc --noEmit -p ./",
+    "test": "npm run compile && node --test tests/*.test.cjs",
     "vscode:prepublish": "npm run compile",
     "package:win": "vsce package --target win32-x64 --allow-missing-repository"
   },
@@ -116,8 +123,10 @@
     "typescript": "~5.8.3"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
-    "serialport": "^13.0.0"
+    "serialport": "^13.0.0",
+    "zod": "^4.6.7"
   }
 }

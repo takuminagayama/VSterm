@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { SerialSession } from './serialSession';
+import { SerialController } from './serialController';
 
 export class TerminalView implements vscode.WebviewViewProvider {
   private view: vscode.WebviewView | undefined;
@@ -7,7 +8,7 @@ export class TerminalView implements vscode.WebviewViewProvider {
   private pending = '';
   private ready = false;
 
-  constructor(private readonly extensionUri: vscode.Uri, private readonly session: SerialSession) {}
+  constructor(private readonly extensionUri: vscode.Uri, private readonly session: SerialSession, private readonly controller: SerialController) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
@@ -29,7 +30,7 @@ export class TerminalView implements vscode.WebviewViewProvider {
       } else if (input.type === 'input' && typeof input.data === 'string' && this.session.isConnected) {
         const newline = vscode.workspace.getConfiguration('vsterm').get<string>('newline', 'cr');
         const lineEnding = newline === 'crlf' ? '\r\n' : newline === 'lf' ? '\n' : '\r';
-        void this.session.write(input.data.replace(/\r(?!\n)/g, lineEnding)).catch(error => {
+        void this.controller.write(input.data.replace(/\r(?!\n)/g, lineEnding), 'manual').catch(error => {
           void vscode.window.showErrorMessage(`VSterm: ${error instanceof Error ? error.message : String(error)}`);
         });
       }

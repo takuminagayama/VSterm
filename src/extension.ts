@@ -1,10 +1,15 @@
 import * as vscode from 'vscode';
 import { SerialOptions, SerialSession } from './serialSession';
 import { TerminalView } from './terminalView';
+import { SerialController } from './serialController';
+import { IpcBridge } from './ipcBridge';
 
 export function activate(context: vscode.ExtensionContext): void {
   const session = new SerialSession();
-  const view = new TerminalView(context.extensionUri, session);
+  const controller = new SerialController(session);
+  const view = new TerminalView(context.extensionUri, session, controller);
+  const bridge = new IpcBridge(controller);
+  const bridgeReady = bridge.start();
   let connecting = false;
   let connectedPath = '';
   const showError = (error: unknown) => {
@@ -12,6 +17,9 @@ export function activate(context: vscode.ExtensionContext): void {
   };
 
   session.on('data', (text: string) => view.write(text));
+  session.on('sent', ({ text, source }: { text: string; source: string }) => {
+    if (source === 'mcp') { view.write(`\r\n[VSterm MCP 送信: ${JSON.stringify(text)}]\r\n`); }
+  });
   session.on('serialError', showError);
   session.on('disconnect', (error?: Error) => {
     view.setStatus(error ? `切断: ${error.message}` : '未接続');
@@ -48,6 +56,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.commands.executeCommand('vsterm.terminal.focus');
       connectedPath = options.path;
       view.setStatus('接続中…');
+      controller.resetHistory();
       await session.connect(options);
       view.setStatus(`${options.path} · ${options.baudRate} bps`);
       view.write(`\r\n[VSterm: ${options.path} に ${options.baudRate} bps で接続しました]\r\n`);
@@ -56,8 +65,16 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   const disconnect = vscode.commands.registerCommand('vsterm.disconnect', () => session.disconnect().catch(showError));
   context.subscriptions.push(
+    vscode.lm.registerMcpServerDefinitionProvider('vsterm.mcp', {
+      provideMcpServerDefinitions: async () => {
+        await bridgeReady;
+        return [new vscode.McpStdioServerDefinition('VSterm', process.execPath,
+          [vscode.Uri.joinPath(context.extensionUri, 'out', 'mcpServer.js').fsPath],
+          { ELECTRON_RUN_AS_NODE: '1', VSTERM_IPC_PATH: bridge.path, VSTERM_IPC_TOKEN: bridge.token }, '0.0.3')];
+      },
+    }),
     vscode.window.registerWebviewViewProvider('vsterm.terminal', view, { webviewOptions: { retainContextWhenHidden: true } }),
     connect, disconnect,
-    { dispose: () => { if (session.isConnected) { void session.disconnect().catch(() => {}); } } },
+    { dispose: () => { bridge.dispose(); if (session.isConnected) { void session.disconnect().catch(() => {}); } } },
   );
 }

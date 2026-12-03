@@ -17,9 +17,11 @@ export interface SerialOptions {
 export class SerialSession extends EventEmitter {
   private port: SerialPort | undefined;
   private decoder = new StringDecoder('utf8');
+  private options: SerialOptions | undefined;
 
   static list() { return SerialPort.list(); }
   get isConnected(): boolean { return this.port?.isOpen ?? false; }
+  get status() { return { connected: this.isConnected, options: this.isConnected ? this.options : undefined }; }
 
   async connect(options: SerialOptions): Promise<void> {
     if (this.port) { throw new Error('既に接続中または接続処理中です。'); }
@@ -36,10 +38,12 @@ export class SerialSession extends EventEmitter {
       const remaining = this.decoder.end();
       if (remaining) { this.emit('data', remaining); }
       this.port = undefined;
+      this.options = undefined;
       this.emit('disconnect', error);
     });
     try {
       await new Promise<void>((resolve, reject) => port.open(error => error ? reject(error) : resolve()));
+      this.options = options;
     } catch (error) {
       if (this.port === port) { this.port = undefined; }
       throw error;

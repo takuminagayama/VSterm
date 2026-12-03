@@ -2,6 +2,7 @@
 .vscode-test/**
 src/**
 scripts/**
+tests/**
 TODO.md
 tsconfig.json
 VSterm.code-workspace
