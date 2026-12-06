@@ -27,6 +27,12 @@ export class TerminalView implements vscode.WebviewViewProvider {
         void vscode.commands.executeCommand('vsterm.connect');
       } else if (input.type === 'disconnect') {
         void vscode.commands.executeCommand('vsterm.disconnect');
+      } else if (input.type === 'save' && typeof input.data === 'string') {
+        void vscode.workspace.openTextDocument({ language: 'plaintext', content: input.data })
+          .then(document => vscode.window.showTextDocument(document))
+          .then(undefined, error => {
+            void vscode.window.showErrorMessage(`VSterm: ${error instanceof Error ? error.message : String(error)}`);
+          });
       } else if (input.type === 'input' && typeof input.data === 'string' && this.session.isConnected) {
         const newline = vscode.workspace.getConfiguration('vsterm').get<string>('newline', 'cr');
         const lineEnding = newline === 'crlf' ? '\r\n' : newline === 'lf' ? '\n' : '\r';
@@ -58,7 +64,7 @@ export class TerminalView implements vscode.WebviewViewProvider {
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource} 'unsafe-inline';">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${style}"></head>
-      <body><div class="toolbar"><button id="connect">接続</button><button id="disconnect">切断</button><button id="clear">画面クリア</button><span id="status">未接続</span></div>
+      <body><div class="toolbar"><button id="connect">接続</button><button id="disconnect">切断</button><button id="clear">画面クリア</button><span id="status">未接続</span><button id="save">保存</button></div>
       <div id="terminal" aria-label="シリアルターミナル"></div>
       <script src="${xterm}"></script><script src="${fit}"></script><script src="${script}"></script></body></html>`;
   }
