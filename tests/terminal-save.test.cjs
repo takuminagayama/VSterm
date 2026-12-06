@@ -17,6 +17,7 @@ test('保存 exports the complete active buffer after pending writes, joining wr
     constructor() { this.buffer = { active: { length: lines.length, getLine: i => lines[i] } }; }
     loadAddon() {}
     open() {}
+    attachCustomKeyEventHandler() {}
     onData() {}
     write(data, callback) { flush = callback; }
   }

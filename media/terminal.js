@@ -8,6 +8,16 @@
   const resize = () => { if (container.clientWidth && container.clientHeight) { fit.fit(); } };
   new ResizeObserver(resize).observe(container);
   resize();
+  terminal.attachCustomKeyEventHandler(event => {
+    if (event.type !== 'keydown' || event.altKey || event.metaKey || event.shiftKey) { return true; }
+    let data;
+    if (event.key === 'Backspace') { data = '\x08'; }
+    else if (event.key === 'Delete' && !event.ctrlKey) { data = '\x7f'; }
+    else { return true; }
+    event.preventDefault();
+    vscode.postMessage({ type: 'input', data });
+    return false;
+  });
   terminal.onData(data => vscode.postMessage({ type: 'input', data }));
   document.getElementById('connect').addEventListener('click', () => vscode.postMessage({ type: 'connect' }));
   document.getElementById('disconnect').addEventListener('click', () => vscode.postMessage({ type: 'disconnect' }));
